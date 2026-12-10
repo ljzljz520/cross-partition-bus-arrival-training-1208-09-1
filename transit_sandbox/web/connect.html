@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>跨区接驳放行台</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --panel-2: #111c33; --line: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --blue: #2563eb; --teal: #0f766e;
+    --green: #16a34a; --green-bg: rgba(34,197,94,.12); --red: #dc2626;
+    --red-bg: rgba(239,68,68,.12); --amber: #d97706; --amber-bg: rgba(245,158,11,.14);
+    --yellow: #fde047;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); font-size: 13px; }
+  header { padding: 10px 18px; background: var(--panel); display: flex;
+           align-items: center; gap: 14px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .5px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .header-spacer { flex: 1; }
+  a.btn-link { display: inline-block; background: var(--teal); color: #ecfeff;
+               border: 1px solid #14b8a6; border-radius: 6px; padding: 6px 12px;
+               text-decoration: none; font-size: 13px; }
+  a.btn-link:hover { background: #115e59; }
+  .sse-state { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; display: inline-block; }
+  .dot.live { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  .dot.dead { background: #ef4444; }
+
+  .kpi-strip { display: flex; gap: 10px; padding: 12px 18px 0; flex-wrap: wrap; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+         padding: 8px 14px; min-width: 120px; }
+  .kpi .label { color: var(--muted); font-size: 11px; }
+  .kpi .value { font-size: 17px; font-weight: 700; color: var(--yellow); margin-top: 2px;
+                font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 12px; padding: 12px 18px 24px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card h2 { font-size: 14px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .hint { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .card > .desc { color: var(--muted); font-size: 12px; margin: 0 0 10px; line-height: 1.6; }
+
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  button { background: #334155; color: var(--text); border: 1px solid #475569;
+           border-radius: 6px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
+  button:hover:not(:disabled) { background: #475569; }
+  button:disabled { opacity: .55; cursor: wait; }
+  button.primary { background: var(--blue); border-color: #3b82f6; }
+  button.primary:hover:not(:disabled) { background: #1d4ed8; }
+  button.teal { background: var(--teal); border-color: #14b8a6; }
+  button.teal:hover:not(:disabled) { background: #115e59; }
+  button.danger { background: #991b1b; border-color: #ef4444; }
+  button.sm { padding: 3px 8px; font-size: 12px; }
+  select, input { background: #0b1426; color: var(--text); border: 1px solid #475569;
+                  border-radius: 6px; padding: 6px 8px; font-size: 13px; }
+  input[type=number] { width: 110px; }
+  input.text { width: 150px; }
+  label.fld { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+  label.fld input, label.fld select { font-size: 13px; color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 5px 7px; border-bottom: 1px solid #2b3a55; text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+  .table-scroll { max-height: 430px; overflow: auto; border-radius: 6px; }
+  .table-scroll.tall { max-height: 520px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.blocked { background: var(--red-bg); }
+  tr.released { background: transparent; }
+  tr:hover td { background: rgba(148,163,184,.07); }
+
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge.ok { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,.4); }
+  .badge.no { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,.4); }
+  .badge.warn { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,.4); }
+  .badge.info { background: rgba(59,130,246,.15); color: #93c5fd; border: 1px solid rgba(59,130,246,.4); }
+  .badge.void { background: rgba(148,163,184,.15); color: #cbd5e1; border: 1px solid #64748b; }
+
+  .msg { border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.6; margin-top: 8px;
+         white-space: pre-wrap; word-break: break-all; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--green-bg); border: 1px solid rgba(34,197,94,.4); color: #bbf7d0; }
+  .msg.err { background: var(--red-bg); border: 1px solid rgba(239,68,68,.45); color: #fecaca; }
+  .msg.info { background: rgba(59,130,246,.12); border: 1px solid rgba(59,130,246,.4); color: #bfdbfe; }
+
+  .result { margin-top: 10px; }
+  .result:empty { display: none; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .chip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+          padding: 6px 10px; font-size: 12px; }
+  .chip b { color: var(--yellow); font-size: 14px; }
+  .chip.good b { color: #4ade80; } .chip.bad b { color: #f87171; }
+  .gate-verdict { font-size: 14px; font-weight: 700; padding: 8px 12px; border-radius: 8px; margin: 8px 0; }
+  .gate-verdict.pass { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,.5); }
+  .gate-verdict.fail { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,.5); }
+  .log { max-height: 170px; overflow: auto; font-family: ui-monospace, Menlo, Consolas, monospace;
+         font-size: 11px; background: #0b1426; border-radius: 6px; padding: 7px 9px; margin-top: 8px; }
+  .log div { padding: 1px 0; color: #cbd5e1; }
+  .log .k-ISSUE { color: #86efac; } .log .k-VOID { color: #fca5a5; }
+  .log .k-CHANGE { color: #fcd34d; } .log .k-REDEEM { color: #93c5fd; }
+  .banner { border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; line-height: 1.6; }
+  .banner.ok { background: var(--green-bg); border: 1px solid rgba(34,197,94,.4); color: #bbf7d0; }
+  .banner.bad { background: var(--red-bg); border: 1px solid rgba(239,68,68,.5); color: #fecaca; }
+  .muted { color: var(--muted); }
+  .right-card + .right-card { margin-top: 12px; }
+  #toast { position: fixed; right: 18px; bottom: 18px; max-width: 420px; z-index: 50;
+           display: flex; flex-direction: column; gap: 8px; }
+  .toast-item { background: #0b1426; border: 1px solid #475569; border-left: 4px solid var(--blue);
+                border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.5;
+                box-shadow: 0 8px 24px rgba(0,0,0,.45); animation: slidein .18s ease; }
+  .toast-item.err { border-left-color: #ef4444; }
+  .toast-item.ok { border-left-color: #22c55e; }
+  @keyframes slidein { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .divider { height: 1px; background: var(--line); margin: 12px 0; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>跨区接驳放行台</h1>
+  <span class="sub">图模型 Q95 到站分位 · 90 秒步行余量 · 接驳车实际发车窗口</span>
+  <div class="header-spacer"></div>
+  <div class="sse-state"><span class="dot" id="sse-dot"></span><span id="sse-text">SSE 连接中…</span></div>
+  <a class="btn-link" href="/">← 路网训练沙盘</a>
+</header>
+
+<div class="kpi-strip">
+  <div class="kpi"><div class="label">放行判据（步行余量）</div><div class="value" id="kpi-walk">Q95 + 90s</div></div>
+  <div class="kpi"><div class="label">看板版本 board_version</div><div class="value" id="kpi-version">0</div></div>
+  <div class="kpi"><div class="label">A 区修订计数</div><div class="value" id="kpi-zone0">0</div></div>
+  <div class="kpi"><div class="label">B 区修订计数</div><div class="value" id="kpi-zone1">0</div></div>
+  <div class="kpi"><div class="label">分位 / 权重</div><div class="value" id="kpi-quantile">Q0.95 · 锁10轮</div></div>
+  <div class="kpi"><div class="label">分区方案</div><div class="value" style="font-size:13px" id="kpi-partition">—</div></div>
+  <div class="kpi"><div class="label">封存行车带</div><div class="value" id="kpi-tapes">30 <small>条 / 8 硬晚点</small></div></div>
+</div>
+
+<div class="grid">
+  <div class="col">
+    <!-- 三关核对 -->
+    <div class="card">
+      <h2>核对口径（任务三关） <span class="hint">全部由后端验收内核执行，结果可复核</span></h2>
+      <p class="desc">① 权重定死（固定种子 + 10 轮确定性 EMA），边界列 r-2 整列挪入 B 区后混批预测，与整图单班独立推断逐趟比对；
+         ② 30 条封存跨区晚点带重放，8 处铁定赶不上的换乘零出票，并演练改签作废旧票；
+         ③ 真实 HTTP 下两区各 40 修订/秒并发，乘客界面 SSE 可见 P95 须 &lt; 140ms。</p>
+      <div class="row">
+        <button class="primary" id="btn-parity">① 混批 Parity 核对</button>
+        <button class="teal" id="btn-replay">② 重放 30 条封存带</button>
+        <label class="fld">压测秒数
+          <input id="stress-duration" type="number" value="4" min="1" max="30" step="1" />
+        </label>
+        <label class="row" style="margin:0;color:var(--text);font-size:12px">
+          <input type="checkbox" id="stress-live" checked style="width:auto" /> 压在当前活看板（SSE 同步可见）
+        </label>
+        <button class="primary" id="btn-stress">③ 并发压测 40+40/s</button>
+      </div>
+      <div class="result" id="parity-result"></div>
+      <div class="result" id="replay-result"></div>
+      <div class="result" id="stress-result"></div>
+    </div>
+
+    <!-- 实时放行看板 -->
+    <div class="card">
+      <div class="flex-between">
+        <h2>实时放行看板（乘客界面） <span class="hint">SSE 推送 · 修订到达即重算</span></h2>
+        <div class="row" style="margin:0">
+          <span class="muted" id="board-updated" style="font-size:11px"></span>
+          <button class="sm" id="btn-board-refresh">手动刷新</button>
+        </div>
+      </div>
+      <p class="desc">余量 = 接驳车实际发车 −（Q95 到站 + 90s 步行）；余量 ≥ 0 才允许出票。点击每行“重放”可把该封存带的实测段时间作为权威修订注入活服务，观察看板即时翻转。</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>连接 / 行程</th><th>接驳车</th><th>换乘站</th>
+            <th class="num">Q95 到站(s)</th><th class="num">实际发车(s)</th>
+            <th class="num">90s 后余量(s)</th><th>放行</th><th>操作</th>
+          </tr></thead>
+          <tbody id="board-tbody">
+            <tr><td colspan="8" class="muted">正在加载看板…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 分区修订模拟 -->
+    <div class="card">
+      <h2>两边分区异步修订回传 <span class="hint">走与压测相同的 /api/connect/revision 入口</span></h2>
+      <div class="row">
+        <label class="fld">属主分区
+          <select id="rev-zone">
+            <option value="0">A 区（左区，列 0–1）</option>
+            <option value="1" selected>B 区（右区 + 边界列 r-2，列 2–7）</option>
+          </select>
+        </label>
+        <label class="fld">有向边
+          <input class="text" id="rev-edge" placeholder="如 2-2&gt;2-3" value="0-0&gt;0-1" />
+        </label>
+        <label class="fld">边时间估计(秒)
+          <input id="rev-seconds" type="number" value="240" step="1" />
+        </label>
+        <label class="fld">修订方式
+          <select id="rev-mode">
+            <option value="ema">高频观测 EMA（α=0.5）</option>
+            <option value="revised">权威修订（直接定值）</option>
+          </select>
+        </label>
+        <label class="fld">EMA α
+          <input id="rev-alpha" type="number" value="0.5" min="0.05" max="1" step="0.05" />
+        </label>
+        <button class="primary" id="btn-rev">回传修订</button>
+      </div>
+      <div class="msg" id="rev-msg"></div>
+    </div>
+  </div>
+
+  <div class="col right-col">
+    <!-- 票务控制台 -->
+    <div class="card right-card">
+      <h2>乘客票务控制台</h2>
+      <p class="desc">领票 → 改签（旧票彻底作废）→ 核销。同一乘客同一行程始终最多一张有效票；作废旧票核销会被后端拒绝并返回原因。</p>
+      <div class="row">
+        <label class="fld" style="flex:1">乘客 ID
+          <input id="passenger-id" class="text" value="P-UI-01" style="width:100%" />
+        </label>
+      </div>
+      <div class="row">
+        <label class="fld" style="flex:1">可出票连接（来自看板）
+          <select id="conn-select" style="width:100%"></select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="fld" style="flex:1">行程 ID（一票不变量键）
+          <input id="itinerary-id" class="text" value="IT-T00" style="width:100%" />
+        </label>
+        <button class="primary" id="btn-issue">领票</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="row">
+        <label class="fld" style="flex:1">改签：选择当前有效票
+          <select id="change-ticket-select" style="width:100%"></select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="fld">新接驳车
+          <input id="change-shuttle" class="text" placeholder="SH-T00-LATE" />
+        </label>
+        <label class="fld">新发车时刻(s)
+          <input id="change-departure" type="number" step="1" />
+        </label>
+        <button class="teal" id="btn-change">改签</button>
+      </div>
+      <div class="row">
+        <label class="fld" style="flex:1">核销票号
+          <input id="redeem-ticket-id" class="text" placeholder="TKT-000001" style="width:100%" />
+        </label>
+        <button id="btn-redeem">核销</button>
+      </div>
+      <button class="danger sm" id="btn-demo-lifecycle" style="width:100%;margin-top:4px">
+        一键演练 T00：领票 → 改签晚班 → 旧票拒核销 → 新票核销
+      </button>
+      <div class="msg" id="ticket-msg"></div>
+      <div class="msg info" id="lifecycle-result"></div>
+    </div>
+
+    <!-- 台账 -->
+    <div class="card right-card">
+      <div class="flex-between">
+        <h2>车票台账与不变量</h2>
+        <button class="sm" id="btn-refresh-tickets">刷新</button>
+      </div>
+      <div id="invariant-banner" class="banner ok" style="margin-top:10px">正在扫描…</div>
+      <div class="table-scroll" style="max-height:300px">
+        <table>
+          <thead><tr><th>票号</th><th>行程</th><th>接驳车</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="tickets-tbody"><tr><td colspan="5" class="muted">暂无车票</td></tr></tbody>
+        </table>
+      </div>
+      <h2 style="margin-top:12px">台账事件流</h2>
+      <div class="log" id="events-log"><div class="muted">暂无事件</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="/connect.js"></script>
+</body>
+</html>

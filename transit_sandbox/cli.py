@@ -23,6 +23,12 @@ def main(argv=None):
     p_gen.add_argument("--n", type=int, default=N_TRIPS)
 
     sub.add_parser("acceptance", help="跑全部验收（确定性/速度/断线/切换）")
+    p_conn = sub.add_parser("connect-acceptance",
+                            help="接驳放行三关（分区混批 parity / 30 封存带 / 并发 P95）")
+    p_conn.add_argument("--duration", type=float, default=5.0,
+                        help="并发压测持续秒数（默认 5）")
+    p_conn.add_argument("--rate", type=int, default=40,
+                        help="每个分区每秒修订数（默认 40）")
 
     args = parser.parse_args(argv)
     if args.cmd == "serve":
@@ -35,6 +41,10 @@ def main(argv=None):
     elif args.cmd == "acceptance":
         from tests.acceptance import run_all
         ok = run_all()
+        sys.exit(0 if ok else 1)
+    elif args.cmd == "connect-acceptance":
+        from tests.connect_acceptance import run_all
+        ok = run_all(duration_s=args.duration, rate_per_zone=args.rate)
         sys.exit(0 if ok else 1)
 
 
