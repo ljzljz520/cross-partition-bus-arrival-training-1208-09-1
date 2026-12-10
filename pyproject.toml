@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "transit-sandbox"
+version = "0.1.0"
+description = "公交路网训练沙盘：单进程/双进程确定性训练、版本化邻接与断线盲站对照"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+transit-sandbox = "transit_sandbox.cli:main"
+
+[tool.setuptools]
+packages = ["transit_sandbox"]
+
+[tool.setuptools.package-data]
+transit_sandbox = ["web/*.html", "web/*.js"]

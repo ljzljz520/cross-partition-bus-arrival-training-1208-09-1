@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>公交路网训练沙盘</title>
+<style>
+  :root { --zone-a: #2b6cb0; --zone-b: #c05621; --line: #94a3b8; --cut: #e11d48; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f172a; color: #e2e8f0; }
+  header { padding: 10px 16px; background: #1e293b; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  .layout { display: flex; gap: 12px; padding: 12px; }
+  #canvas-wrap { flex: 1; background: #111c33; border-radius: 8px; padding: 8px; overflow: auto; }
+  svg { display: block; }
+  .panel { width: 340px; background: #1e293b; border-radius: 8px; padding: 14px; font-size: 13px; }
+  .panel h2 { font-size: 14px; margin: 0 0 8px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  button { background: #334155; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button:hover { background: #475569; }
+  button.primary { background: #2563eb; border-color: #3b82f6; }
+  button.danger { background: #b91c1c; border-color: #ef4444; }
+  select, input { background: #0f172a; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 5px; }
+  .station { cursor: pointer; stroke: #0f172a; stroke-width: 1.5; }
+  .station.boundary { stroke: #fde047; stroke-width: 3; }
+  .station.blind { stroke: #ef4444; stroke-width: 3; }
+  .station.selected { stroke: #fff; stroke-width: 4; }
+  .edge-line { stroke: var(--line); stroke-width: 3; fill: none; }
+  .edge-line.cut-line { stroke: #475569; stroke-dasharray: 6 5; }
+  .boundary-line { stroke: var(--cut); stroke-width: 2.5; stroke-dasharray: 10 6; cursor: ew-resize; }
+  text { fill: #94a3b8; font-size: 9px; pointer-events: none; }
+  .kv { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #334155; }
+  .kv b { color: #fde047; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; margin-right: 4px; }
+  .tag.a { background: var(--zone-a); } .tag.b { background: var(--zone-b); }
+  .log { max-height: 180px; overflow: auto; font-family: monospace; font-size: 11px; background: #0f172a; border-radius: 6px; padding: 6px; }
+  .log div { padding: 1px 0; }
+  .muted { color: #94a3b8; }
+  .ok { color: #4ade80; } .bad { color: #f87171; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  td, th { padding: 4px; border-bottom: 1px solid #334155; text-align: left; }
+</style>
+</head>
+<body>
+<header>
+  <h1>公交路网训练沙盘</h1>
+  <div class="row" style="margin:0">
+    <label>模式
+      <select id="mode">
+        <option value="single">单进程</option>
+        <option value="dual">双进程</option>
+      </select>
+    </label>
+    <label>轮次 <input id="rounds" type="number" value="10" min="1" max="100" style="width:70px"/></label>
+    <button class="primary" id="btn-train">跑训练</button>
+    <button id="btn-accept">单/双对照验收</button>
+    <button id="btn-switch-accept">切换分区验收</button>
+    <button id="btn-reset">重置</button>
+  </div>
+</header>
+<div class="layout">
+  <div id="canvas-wrap"><svg id="map" width="980" height="760"></svg></div>
+  <div class="panel">
+    <h2>沙盘状态</h2>
+    <div id="status"></div>
+    <h2 style="margin-top:14px">分区 / 断线</h2>
+    <div class="row">
+      <label>切分线移到列 <input id="cut-col" type="number" min="0" max="6" style="width:60px"/> 之后</label>
+    </div>
+    <div class="row">
+      <label>断开线路 <input id="cut-lines" placeholder="如 H0,H1" style="width:130px"/></label>
+      <button id="btn-switch">申请切换</button>
+    </div>
+    <p class="muted" style="font-size:11px">红色虚线可直接在图上横向拖拽；切换在下一轮训练的边界处生效，旧分区待交更新自动挂账。</p>
+    <h2 style="margin-top:10px">站点对照（点选两个站）</h2>
+    <div id="station-panel"><span class="muted">点击图上站点选择起讫点，跨区边界站可对照预测到达时间与实车记录。</span></div>
+    <h2 style="margin-top:14px">运行日志</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
